@@ -1,6 +1,6 @@
 {
   "name": "@yjwffgsfm/headplane-zh-cn",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DSH 插件：Headplane 简体中文汉化助手 —— 扫描待翻文案、查术语与禁用译法、精确改字符串（默认 dry-run，可回滚）、校验残留英文与测试断言",
   "type": "module",
   "main": "index.js",

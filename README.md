@@ -1,74 +1,72 @@
-# headplane-zh-cn
+# Headplane 汉化助手（@yjwffgsfm/headplane-zh-cn）
 
-DSH 插件：**Headplane 简体中文汉化助手**。
-把「扫描界面英文 → 查术语 → 逐条精确替换 → 复查残留与测试断言」这套流程变成两个模型工具，
-并在宿主有 skills 服务时注册同名技能 `headplane-zh-cn`。
+> 给维护 Headplane 简体中文界面的用户：把扫描英文、查术语、生成译文、精确替换、复查残留和同步测试断言串成一套可控流程，默认只出 diff，确认后才写入。
 
-## 能力
+插件提供两个模型工具，并在宿主有 skills 服务时注册 `headplane-zh-cn` 技能。它负责改你本地检出的 Headplane 源码，不代替提交、推送或发布。
 
-| 工具 | 作用 |
+## 功能
+
+| 工具 | 能力 |
 | --- | --- |
-| `headplane_zh_cn`（只读） | `probe` 确认检出/版本（`git describe` 优先）/是否已引入 i18n 框架；`scan` 扫描并按模块分组列出待翻文案与危险串；`suggest` 按术语表生成可直接提交的条目；`verify` 检查残留英文、中文标点文风、术语禁用译法、危险串、测试断言与截图选择器；`diff` 比较两个版本的 `app/`；`terms` 查术语；`handbook` 读手册章节 |
-| `headplane_zh_cn_apply`（写入） | 按条目做**字面**替换，默认 dry-run 只出 diff；受保护路径拒写；显示层的危险串自动放行、比较上下文需显式放行；写前备份 + journal，可 `restore` 按 sha256 回滚，`sync-tests` 把同一批替换同步进 `tests/` |
+| `headplane_zh_cn`（只读） | `probe` 确认检出、版本与 i18n 状态；`scan` 按模块列待翻文案和危险串；`suggest` 按术语表生成条目；`verify` 检查残留英文、中文文风、禁用译法和测试断言；`diff` 对比两个版本；`terms` 查术语；`handbook` 读手册。 |
+| `headplane_zh_cn_apply`（可写） | 按字面精确替换，默认 dry-run；写前备份并记 journal，可按 SHA-256 `restore`；`sync-tests` 把 journal 里记录过的替换同步到 `tests/`。 |
 
-## 安装
+内置中文术语表、保留英文专名、禁用译法、危险串和模块归属；扫描结果会区分该翻译的显示文案与不能乱改的比较上下文。
 
-在 DSH 的 **插件 → 添加插件** 里可直接粘贴 Git 地址，也可选择本目录或让 agent 用
-`plugin_manager` 的 `install_bundle` 指向绝对路径：
+## 安装与要求
 
-```
+- 面向 DSH `0.3.x`，使用宿主的 `tools`、`cordis`、`schemastery` 服务；纯 JavaScript，无运行时依赖或构建步骤。
+- 在 DSH「插件 → 发现」安装 `@yjwffgsfm/headplane-zh-cn`，或在「插件 → 添加插件」粘贴：
+
+```text
 https://github.com/yjwffgsfm/headplane-zh-cn
 ```
 
-安装后新开会话即可看到两个工具与 `headplane-zh-cn` 技能。修改 `lib/` 后同样需要新开会话载入新模块。
+安装后新开会话即可看到两个工具与技能。插件详情页带一张功能预览图；不启用插件也能查看。
 
-## 自测
+## 使用
 
-不依赖宿主也能跑（用 `test/stubs/dsh-tools` 复刻 `defineTool` 的 schema 校验）：
+### 先看，不改
 
-```
-ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/selftest.mjs
-ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/integration.mjs
-```
-
-加 `HP_USE_REAL_DSH_TOOLS=1` 时，集成测试改用宿主真实的 `@deepseek-ai/dsh-tools`
-校验工具定义（Desktop 的包在 `app.asar` 内，测试会生成一个薄壳转发到真实模块）。
-
-## 典型用法
-
-```
-headplane_zh_cn(action="probe", root="D:\\src\\headplane")
-headplane_zh_cn(action="scan", root="D:\\src\\headplane", mode="hotspots")
+```text
+headplane_zh_cn(action="probe", root="D:\src\headplane")
+headplane_zh_cn(action="scan", root="D:\src\headplane", mode="hotspots")
 headplane_zh_cn(action="terms", term="Auth key", context="app/routes/settings")
-headplane_zh_cn(action="suggest", root="D:\\src\\headplane", mode="hotspots")
-headplane_zh_cn_apply(root="D:\\src\\headplane", entries=[
+headplane_zh_cn(action="suggest", root="D:\src\headplane", mode="hotspots")
+headplane_zh_cn(action="verify", root="D:\src\headplane")
+```
+
+`root` 默认可从会话工作目录带入，也可以像上面一样显式指定。`probe` 先确认版本和 i18n 情况；`scan` 的结果按模块分组；`suggest` 提供条目草稿；`verify` 检查残留英文、文风、危险串、被断言的文案和截图选择器。
+
+### 审阅 diff，再写入
+
+```text
+headplane_zh_cn_apply(root="D:\src\headplane", entries=[
   { file: "app/routes/machines/overview.tsx", find: "Last seen", replace: "最后在线" }
 ])
-headplane_zh_cn(action="verify", root="D:\\src\\headplane")
 ```
 
-`apply` 不带 `write` 时只返回 diff；确认后传 `write: true` 落盘。结果里给出 `journalPath`，
-需要撤销时：
+不带 `write` 只返回 diff。确认无误后追加 `write: true` 写入；写入前会再次核对文件内容与修改时间，有外部改动就拒绝覆盖。结果返回 `journalPath`，需要撤销时：
 
-```
+```text
 headplane_zh_cn_apply(action="restore", journal="<journalPath>", write=true)
 ```
 
-测试与截图选择器引用同一批文案时，不必逐条手改 `tests/`：
+测试或截图选择器引用了同一批文案时，可把 journal 里记录过的原文同步改到 `tests/`：
 
-```
+```text
 headplane_zh_cn_apply(action="sync-tests", journal="<journalPath>", write=true)
 ```
 
-它只替换 journal 里记录过的 `find`，范围限定在 `tests/`，仍然走备份与 journal。
+`sync-tests` 只替换 journal 记录过的 `find`，范围限定 `tests/`，仍会备份并记 journal。
 
 ## 配置
 
-在 profile 的 `cordis.patch.yml` 里覆盖本插件行：
+可在 Profile 的 `cordis.patch.yml` 覆盖本插件行，例如：
 
 ```yaml
 - id: headplane-zh-cn
-  name: headplane-zh-cn
+  name: '@yjwffgsfm/headplane-zh-cn'
   config:
     reportDir: D:\reports\headplane-i18n
     maxFindings: 500
@@ -79,33 +77,38 @@ headplane_zh_cn_apply(action="sync-tests", journal="<journalPath>", write=true)
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
-| `reportDir` | `%USERPROFILE%\.dsh\headplane-zh-cn` | 报告与备份的落盘目录；也可用环境变量 `HEADPLANE_ZH_CN_REPORT_DIR` 覆盖。绝不写进被汉化的仓库 |
-| `maxFindings` | `500` | 工具输出里最多返回多少条明细（报告文件始终全量） |
-| `glossaryPath` | 空 | 追加术语表的 JSON，覆盖/扩展内置 `data/glossary.json` |
-| `userRulesPath` | 空 | 追加规则的 JSON，扩展 `data/rules.json` 的白名单、保护路径、危险串 |
-| `registerSkill` | `true` | 是否注册 `headplane-zh-cn` 技能 |
+| `reportDir` | `%USERPROFILE%\.dsh\headplane-zh-cn` | 报告、备份与 journal 落盘目录，也可用环境变量 `HEADPLANE_ZH_CN_REPORT_DIR` 覆盖；不会写进被汉化仓库。 |
+| `maxFindings` | `500` | 工具输出里最多返回多少条明细；报告文件始终全量。 |
+| `glossaryPath` | 空 | 可选自定义术语 JSON，覆盖或扩展内置术语表。 |
+| `userRulesPath` | 空 | 可选自定义规则 JSON，扩展白名单、保护路径和危险串。 |
+| `registerSkill` | `true` | 是否注册 `headplane-zh-cn` 技能。 |
 
-## 安全边界
+## 数据与安全边界
 
-- 只写 `root/app/` 下的文件；`docs/`、`cmd/`、`internal/`、`.github/`、`scripts/`、`tests/harness/`、
-  `app/server/config/`、`app/server/hp-agent.ts`、`app/server/oidc/provider.ts` 一律拒写。
-- 根到目标的路径中出现符号链接一律拒绝；计划生成后磁盘内容或 mtime/size 有变也拒绝覆盖。
-- `find` 必须字面命中且次数等于 `count`（默认 1）；0 次给最接近的一行，多次要求显式声明。
-- 多行 `find` 可直接写 `\n`：命中前按文件实际换行风格（CRLF/LF）归一，写入后保持原风格。
-- 危险串只在**比较上下文**（`value:` 字面量、`===`、`.includes(` 等）拒绝；`label` / `title` / `text` / JSX 文本这类显示层自动放行并在结果里标注。其余情况用 `allowHazard` 显式放行。
-- 替换破坏括号平衡需 `allowStructuralChange`，避免改坏 `{" "}`、`<Link>`、`${...}`。
-- 保留 BOM 与原换行风格；写入前比对 mtime/size，文件被外部改动则拒。
-- 备份与 journal 落在报告目录，`restore` 校验 sha256，只接受 `root/app/` 内且位于 `backupDir` 的备份条目。
-- 扫描跳过日志调用、比较调用、HTTP 头、命令行、成员表达式、样式工具名，以及术语表登记为保留英文的专名；`scan.skipFiles` 用来排除生成文件。
+- **写盘范围**：只写 `root/app/` 下文件；`docs/`、`cmd/`、`internal/`、`.github/`、`scripts/`、`tests/harness/`、`app/server/config/`、`app/server/hp-agent.ts`、`app/server/oidc/provider.ts` 等受保护路径拒写。
+- **防误改**：根到目标路径中出现符号链接即拒绝；生成计划后磁盘内容或 mtime/size 有变化即拒绝覆盖；`find` 必须字面命中，默认只能唯一命中一次，多次命中要显式声明 `count`。多行查找按实际换行风格 CRLF/LF 归一，写入保留原换行与 BOM。
+- **危险串保护**：只在显示层自动放行；比较上下文（`value:`、`===`、`.includes(` 等）即使字面命中也会拒绝，需要 `allowHazard` 显式放行。译文改变括号或 JSX 结构的括号平衡时还需要 `allowStructuralChange`。
+- **备份与回滚**：写入前备份并记录 journal，路径和报告都在 `reportDir`，不污染目标仓库；`restore` 只接受 `root/app/` 内且位于备份目录的条目，并校验 SHA-256。
+- **数据与网络**：术语、规则、保护路径、危险串与手册都随包内置，也可增加本地 JSON；插件本身不调用模型或外部网络，不会上传源码、译文或报告。报告里可能含源码片段，分享前请自行检查。
 
-## 数据
+更多规则见 [执行手册](docs/playbook.md) 与 [汉化手册](docs/handbook.zh-CN.md)。
 
-- `data/glossary.json`：术语 150 余条、保留英文专名、禁用译法、语境覆盖、文风规范。
-- `data/rules.json`：白名单与示例值、保护路径、危险串（`sentinel` / `asserted`）、
-  被断言文案与截图选择器清单、模块归属、人工点检清单、外链锚文本。
-- `docs/handbook.zh-CN.md`：结构化汉化手册，工具按节返回。
-- `docs/playbook.md`：注册为技能正文的精简执行手册。
+## 已知限制
 
-## 许可
+- 静态扫描与术语建议是辅助，不会自动判断所有语境；新模块、专名或代码引用可能误报或漏报，最终需人工审阅 diff 与 `verify` 结果。
+- 只处理 `root/app/` 内受支持的文本替换；服务端保护文件、二进制资源和未纳入规则的新文件类型不会自动改。
+- 插件不执行 git commit/push，也不生成或更新截图基线；`sync-tests` 只同步 journal 中已记录的替换。
+- 工具输出明细受 `maxFindings` 限制，完整明细在报告文件；内置术语与规则更新后效果会变化，应配合仓库版本与 `verify` 核对。
 
-MIT。
+## 开发与测试
+
+```sh
+node test/selftest.mjs
+node test/integration.mjs
+```
+
+自测不依赖正在运行的 DSH，`test/stubs/dsh-tools` 提供 schema 校验桩；`selftest.mjs` 覆盖扫描、术语、补丁、写入守卫、备份回滚与 sync-tests。设置 `HP_USE_REAL_DSH_TOOLS=1` 可让集成测试改用宿主真实 `@deepseek-ai/dsh-tools`。核心文件位于 `lib/`，规则与资料在 `data/`、`docs/`，预览图在 `docs/preview.svg`。
+
+## 许可与反馈
+
+本项目使用 MIT 许可。问题反馈：[GitHub Issues](https://github.com/yjwffgsfm/headplane-zh-cn/issues)。
