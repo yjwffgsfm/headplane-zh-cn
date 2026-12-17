@@ -1,7 +1,6 @@
 {
-  "name": "headplane-zh-cn",
+  "name": "@yjwffgsfm/headplane-zh-cn",
   "version": "1.0.0",
-  "private": true,
   "description": "DSH 插件：Headplane 简体中文汉化助手 —— 扫描待翻文案、查术语与禁用译法、精确改字符串（默认 dry-run，可回滚）、校验残留英文与测试断言",
   "type": "module",
   "main": "index.js",
@@ -32,6 +31,14 @@
     "localization"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yjwffgsfm/headplane-zh-cn.git"
+  },
+  "homepage": "https://github.com/yjwffgsfm/headplane-zh-cn#readme",
+  "bugs": {
+    "url": "https://github.com/yjwffgsfm/headplane-zh-cn/issues"
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
     "@deepseek-ai/dsh-tools": "*",
